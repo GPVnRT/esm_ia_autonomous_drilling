@@ -1,8 +1,12 @@
 # Data (large / not ours to version)
-database_drilling/
+database_drilling/*
 *.las
 *.csv
 *.parquet
+# ...except the processed 1 m dataset read by the Streamlit app (needed on Streamlit Cloud)
+!database_drilling/processed/
+database_drilling/processed/*
+!database_drilling/processed/volve_geomechanics_1m.csv
 
 # Python
 .venv/
