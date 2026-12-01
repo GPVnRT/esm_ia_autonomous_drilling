@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "/mnt/c/Users/GautierPV/Documents/Obsidian/VaultGautier/Obsidian_V1/11 AsusTufGamingA17/PC_2026_12_Decembre/ESM_IA_E.Verkinderen"
+    ],
+    "allow": [
+      "Read(//mnt/c/Users/GautierPV/Documents/Obsidian/VaultGautier/Obsidian_V1/11 AsusTufGamingA17/PC_2026_12_Decembre/ESM_IA_E.Verkinderen/**)",
+      "Read(./notes/**)"
+    ],
+    "deny": [
+      "Edit(./E_Verkinderen_Course/**)",
+      "Write(./E_Verkinderen_Course/**)"
+    ]
+  }
+}

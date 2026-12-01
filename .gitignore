@@ -1,0 +1,24 @@
+# Data (large / not ours to version)
+database_drilling/
+*.las
+*.csv
+*.parquet
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Personal / local
+E_Verkinderen_Course/
+IMAGE_Protagonists/
+notes
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
