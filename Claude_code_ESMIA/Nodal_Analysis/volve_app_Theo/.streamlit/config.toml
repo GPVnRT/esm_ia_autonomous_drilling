@@ -1,0 +1,5 @@
+# Thème sombre, comme l'application d'origine volve-field-data-analysis
+# (ses graphiques sont dessinés sur fond sombre). S'applique aux applis lancées depuis ce dossier.
+[theme]
+base = "dark"
+font = "sans-serif"

@@ -1,0 +1,9 @@
+# Notebook / ML environment, on top of the app deps.
+-r requirements.txt
+jupyterlab==4.6.6
+ipykernel
+kaleido==1.5.2
+matplotlib
+scikit-learn
+pytest==9.2.0
+ruff==0.17.6
