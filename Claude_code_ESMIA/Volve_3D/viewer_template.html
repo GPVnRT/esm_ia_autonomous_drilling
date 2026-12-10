@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volve field – 3D model</title>
+<style>
+  :root { --bg:#08131f; --panel:rgba(12,22,34,.88); --line:rgba(255,255,255,.12); --txt:#e8eef5; --mut:#9fb0c3; --acc:#4cc9f0; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:radial-gradient(ellipse at 50% 0%, #17324d 0%, var(--bg) 60%, #03070c 100%);
+              font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--txt); }
+  #app { position:absolute; inset:0; }
+  .labels { position:absolute; inset:0; }
+  .lbl { font-size:11px; font-weight:600; color:#fff; text-shadow:0 0 3px #000,0 0 6px #000; white-space:nowrap; pointer-events:none; }
+  .lbl.small { font-size:10px; font-weight:500; color:#d8e2ec; }
+  .lbl.prod { color:#7CFC9A; }
+  .lbl.tick { font-size:10px; color:#cfd8e3; font-weight:500; }
+  .card { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:10px; backdrop-filter:blur(6px); box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #panel { top:10px; left:10px; width:285px; max-height:calc(100% - 20px); overflow:auto; padding:10px 12px; }
+  #panel.collapsed > :not(.head) { display:none; }
+  #panel .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  h1 { font-size:15px; margin:0; letter-spacing:.2px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:var(--mut); margin:12px 0 6px; font-weight:700; }
+  .sub { color:var(--mut); font-size:11px; margin-top:2px; }
+  button, select { font:inherit; color:var(--txt); background:#132438; border:1px solid var(--line); border-radius:6px; padding:4px 8px; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--acc); }
+  button.on { background:#1d4e6e; border-color:var(--acc); }
+  .row { display:flex; align-items:center; gap:6px; margin:3px 0; }
+  .row label { flex:1; cursor:pointer; }
+  .row input[type=range] { width:84px; }
+  .btns { display:flex; flex-wrap:wrap; gap:4px; }
+  .slider { display:grid; grid-template-columns: 1fr 110px 36px; align-items:center; gap:6px; margin:4px 0; }
+  .slider span:last-child { text-align:right; color:var(--mut); font-variant-numeric:tabular-nums; }
+  select { width:100%; }
+  #legend { right:10px; bottom:10px; padding:8px 10px; min-width:190px; max-width:260px; }
+  #legend .t { font-weight:700; margin-bottom:5px; }
+  #legend .bar { height:10px; border-radius:3px; }
+  #legend .mm { display:flex; justify-content:space-between; color:var(--mut); font-size:11px; margin-top:2px; }
+  .sw { display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  #tooltip { position:absolute; pointer-events:none; padding:6px 8px; font-size:12px; display:none; z-index:10; max-width:300px; }
+  #tooltip b { color:#fff; }
+  #hud { right:10px; top:66px; width:280px; padding:10px 12px; display:none; }
+  #hud .big { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #hud .status { padding:6px 8px; border-radius:6px; font-weight:800; text-align:center; margin:6px 0; color:#111; }
+  #hud table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #hud td { padding:1px 0; } #hud td:last-child { text-align:right; }
+  .mw { position:relative; height:16px; background:#2b1a1a; border-radius:3px; margin:4px 0 2px; overflow:hidden; }
+  .mw .win { position:absolute; top:0; bottom:0; background:rgba(42,157,143,.75); }
+  .mw .mud { position:absolute; top:-2px; bottom:-2px; width:3px; background:#fff; box-shadow:0 0 4px #fff; }
+  .mwax { display:flex; justify-content:space-between; font-size:10px; color:var(--mut); }
+  #compass { right:10px; top:10px; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  #compass svg { transition:none; }
+  #about { left:10px; bottom:10px; max-width:430px; padding:6px 10px; font-size:12px; }
+  #about summary { cursor:pointer; font-weight:700; }
+  #about ul { margin:6px 0 4px 16px; padding:0; } #about li { margin:2px 0; }
+  .tag { display:inline-block; font-size:10px; font-weight:800; padding:0 5px; border-radius:3px; margin-right:4px; color:#111; }
+  .tReal { background:#7CFC9A; } .tDig { background:#4cc9f0; } .tInt { background:#ffd166; } .tMod { background:#f4a261; } .tApp { background:#ef8fa5; }
+  #status { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:14px 18px; }
+  canvas#logs { width:100%; height:150px; display:block; margin-top:6px; background:#0b1724; border-radius:4px; }
+  .kbd { color:var(--mut); font-size:11px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="panel" class="card">
+  <div class="head">
+    <div><h1>Volve field · 3D model</h1><div class="sub">North Sea, block 15/9 · Equinor open data</div></div>
+    <button id="collapse" title="Hide / show panel">☰</button>
+  </div>
+
+  <h2>View</h2>
+  <div class="btns" id="views">
+    <button data-v="field">Field</button><button data-v="reservoir">Reservoir</button>
+    <button data-v="regional">Regional</button><button data-v="top">Map view</button><button data-v="section">Section N</button>
+  </div>
+
+  <h2>Colour wells by</h2>
+  <select id="colorBy"></select>
+
+  <h2>Layers</h2>
+  <div id="layers"></div>
+
+  <h2>Scale</h2>
+  <div class="slider"><span>Vertical exaggeration</span><input id="vex" type="range" min="1" max="5" step="0.25" value="2"><span id="vexv">2×</span></div>
+  <div class="slider"><span>Well thickness</span><input id="rad" type="range" min="4" max="60" step="2" value="20"><span id="radv">20 m</span></div>
+
+  <h2>Drilling replay</h2>
+  <div class="row"><select id="rpWell"></select></div>
+  <div class="row">
+    <button id="rpPlay">▶ Play</button>
+    <select id="rpSpeed" style="width:auto"><option value="25">25 m/s</option><option value="100" selected>100 m/s</option><option value="400">400 m/s</option></select>
+    <label style="flex:none"><input id="rpFollow" type="checkbox" checked> follow</label>
+  </div>
+  <div class="row"><input id="rpMD" type="range" min="0" max="100" step="5" value="0" style="width:100%"></div>
+  <div class="kbd">Drag = rotate · right-drag = pan · wheel = zoom · hover = values</div>
+</div>
+
+<div id="hud" class="card">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b id="hWell">–</b><span class="sub" id="hUnit"></span></div>
+  <div class="big" id="hMD">– m MD</div>
+  <div class="sub" id="hTVD"></div>
+  <div class="status" id="hStatus">–</div>
+  <div class="sub">Mud weight window (g/cm³)</div>
+  <div class="mw" id="mw"><div class="win" id="mwWin"></div><div class="mud" id="mwMud"></div></div>
+  <div class="mwax"><span>0.9</span><span>1.2</span><span>1.5</span><span>1.8</span><span>2.1</span></div>
+  <table id="hTab"></table>
+  <canvas id="logs" width="520" height="300"></canvas>
+  <div class="mwax"><span style="color:#9ad16b">GR 0–150 API</span><span style="color:#ff7b6b">RES 0.2–200 Ω·m</span><span style="color:#cbb7ff">UCS 0–120</span></div>
+</div>
+
+<div id="legend" class="card"></div>
+<div id="compass" class="card" title="North">
+  <svg id="needle" width="30" height="30" viewBox="-15 -15 30 30"><polygon points="0,-13 5,4 0,1 -5,4" fill="#ef476f"/><polygon points="0,13 5,4 0,1 -5,4" fill="#8aa0b6"/><text x="0" y="-5" font-size="7" text-anchor="middle" fill="#fff" font-weight="700" dy="-6">N</text></svg>
+</div>
+<div id="tooltip" class="card"></div>
+
+<details id="about" class="card">
+  <summary>About this model – what is real, what is modelled</summary>
+  <ul>
+    <li><span class="tag tReal">REAL</span>Well paths of 7 Volve wells rebuilt from the real-time logs (Tunkiel dataset: logged TVD + MWD inclination/azimuth, minimum curvature). Logs along the wells (GR, resistivity, density, ROP, WOB, RPM) and the geomechanics of notebook 01 (UCS, MSE, mud window, status).</li>
+    <li><span class="tag tReal">REAL</span>Production volumes per wellbore (Volve production report).</li>
+    <li><span class="tag tDig">DIGITISED</span>Top Heimdal Fm: Statoil 1993 depth map of the Sleipner Øst area, colour → depth with its colour bar, georeferenced with its UTM ticks (±20–30 m). It matches the GR picks in F-14, F-15, F-15S within 1–9 m before any correction.</li>
+    <li><span class="tag tInt">INTERPRETED</span>Formation tops picked on GR/resistivity (Heimdal sand, chalk, Draupne hot shale, Hugin sand). Hugin is oil-bearing in F-14 and F-5, water-bearing in F-15 and F-15S.</li>
+    <li><span class="tag tMod">MODELLED</span>Top chalk and Top Hugin = Top Heimdal + thickness interpolated between the well picks (exact at the wells, mean thickness away from them). No faults: not in our data.</li>
+    <li><span class="tag tApp">APPROXIMATE</span>Wellhead placed at the Volve discovery well 15/9-19 SR on the map (UTM31 <span id="whutm"></span>); rig floor 55 m above sea level; water depth 80 m. Replace with Sodir FactPages values.</li>
+  </ul>
+  <div class="sub">Depths are TVDSS (m below mean sea level) unless stated. Coordinates in the tooltip: UTM zone 31N (map datum).</div>
+</details>
+
+<div id="status" class="card">Loading 3D engine…</div>
+
+<script>window.MODEL = /*__MODEL__*/null;</script>
+<script>
+  window.addEventListener('error', e => { const s = document.getElementById('status'); s.style.display = 'block';
+    s.innerHTML = '<b style="color:#ff6b6b">Error</b><br>' + (e.message || e) ; });
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const M = window.MODEL;
+const $ = id => document.getElementById(id);
+const KB = M.meta.kb, WD = M.meta.water_depth, STEP = M.meta.step;
+const WH = M.meta.wellhead_utm;
+$('whutm').textContent = `E ${WH[0]}, N ${WH[1]}`;
+
+// ------------------------------------------------------------------ palettes
+const clamp01 = t => Math.min(1, Math.max(0, t));
+function turbo(t) { t = clamp01(t);
+  const r = 0.13572138 + t*(4.61539260 + t*(-42.66032258 + t*(132.13108234 + t*(-152.94239396 + t*59.28637943))));
+  const g = 0.09140261 + t*(2.19418839 + t*(4.84296658 + t*(-14.18503333 + t*(4.27729857 + t*2.82956604))));
+  const b = 0.10667330 + t*(12.64194608 + t*(-60.58204836 + t*(110.36276771 + t*(-89.90310912 + t*27.34824973))));
+  return [clamp01(r), clamp01(g), clamp01(b)]; }
+const hex2rgb = h => [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255];
+const rgb2hex = c => '#' + c.map(v => Math.round(clamp01(v)*255).toString(16).padStart(2,'0')).join('');
+function ramp(hexes) { const s = hexes.map(hex2rgb); return t => { t = clamp01(t) * (s.length - 1);
+  const i = Math.min(s.length - 2, Math.floor(t)), f = t - i; return s[i].map((v, k) => v + (s[i+1][k] - v) * f); }; }
+const PAL = {
+  depth: t => turbo(1 - t),
+  gr: ramp(['#fbe58b','#d9b23a','#8f9a3c','#4f6b34','#26331f']),
+  res: ramp(['#1d3557','#3d7ab8','#9fd3d8','#f6c453','#e8613c','#9d0208']),
+  viridis: ramp(['#440154','#3b528b','#21918c','#5ec962','#fde725']),
+  magma: ramp(['#1b0c41','#51127c','#b73779','#fc8961','#fcfdbf']),
+  plasma: ramp(['#0d0887','#7e03a8','#cc4778','#f89540','#f0f921']),
+  margin: ramp(['#d00000','#f48c06','#ffd60a','#90be6d','#2a9d8f']),
+};
+const NAN = '#6c757d';
+const WELL_COL = ['#4cc9f0','#f72585','#b5e48c','#ffd166','#c77dff','#ff9f1c','#90e0ef'];
+const STATUS = [['No data', NAN], ['Safe', '#2a9d8f'], ['Caution', '#e9c46a'], ['Unsafe', '#e76f51']];
+const UNITS = M.meta.units.map((u, i) => [u, ['#a7aeb8','#f4a261','#f1f0e0','#8d5b3f','#ffd60a'][i]]);
+const SOURCES = M.meta.source_names.map((s, i) => [s, ['#4cc9f0','#4361ee','#f8961e','#ef233c'][i]]);
+const TOPS = { 'Top Heimdal': '#f4a261', 'Top chalk': '#f1f0e0', 'Top Draupne': '#8d5b3f', 'Top Hugin': '#ffd60a' };
+const MODES = {
+  unit:   { label: 'Formation (interpreted from GR)', cat: () => UNITS, val: (w, i) => w.unit[i] },
+  status: { label: 'Drilling status (notebook 01)', cat: () => STATUS, val: (w, i) => w.status[i] },
+  well:   { label: 'Well', cat: () => M.wells.map((w, k) => [w.name, WELL_COL[k % WELL_COL.length]]) },
+  GR:     { label: 'Gamma ray (API)', min: 0, max: 150, pal: 'gr' },
+  RES:    { label: 'Deep resistivity (Ω·m, log)', min: 0.2, max: 200, log: true, pal: 'res' },
+  RHOB:   { label: 'Bulk density (g/cm³)', min: 1.9, max: 2.8, pal: 'viridis' },
+  UCS:    { label: 'UCS (MPa)', min: 0, max: 120, pal: 'viridis' },
+  MSE:    { label: 'MSE (MPa, log)', min: 10, max: 5000, log: true, pal: 'magma' },
+  ROP:    { label: 'ROP (m/h)', min: 0, max: 60, pal: 'plasma' },
+  margin: { label: 'Mud-window margin (g/cm³)', min: -0.1, max: 0.3, pal: 'margin' },
+  INC:    { label: 'Inclination (°)', min: 0, max: 90, pal: 'plasma' },
+  source: { label: 'Trajectory data source', cat: () => SOURCES, val: (w, i) => w.source[i] },
+};
+const margin = (w, i) => { const p = w.props, m = p.MUD_USED[i], lo = p.MW_LOW[i], hi = p.MW_HIGH[i];
+  return (m == null || lo == null || hi == null) ? null : Math.min(m - lo, hi - m); };
+function sampleColor(mode, w, k, i) {
+  const md = MODES[mode];
+  if (mode === 'well') return WELL_COL[k % WELL_COL.length];
+  if (md.cat) { const c = md.cat()[md.val(w, i)]; return c ? c[1] : NAN; }
+  let v = mode === 'margin' ? margin(w, i) : w.props[mode][i];
+  if (v == null || !isFinite(v) || (md.log && v <= 0)) return NAN;
+  const t = md.log ? (Math.log10(v) - Math.log10(md.min)) / (Math.log10(md.max) - Math.log10(md.min)) : (v - md.min) / (md.max - md.min);
+  return rgb2hex(PAL[md.pal](t));
+}
+
+// ------------------------------------------------------------------ scene
+const app = $('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(app.clientWidth, app.clientHeight);
+app.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer();
+labelR.setSize(app.clientWidth, app.clientHeight);
+labelR.domElement.className = 'labels';
+app.appendChild(labelR.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, app.clientWidth / app.clientHeight, 10, 250000);
+const controls = new OrbitControls(camera, labelR.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
+controls.maxDistance = 90000; controls.minDistance = 100;
+scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x2a3440, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(0.6, 1, 0.4); scene.add(sun);
+const world = new THREE.Group(); scene.add(world);
+// local (x east, y north, z = TVDSS positive down)  ->  three (x, -z, -y); vertical exaggeration = world.scale.y
+const V = (x, y, z) => new THREE.Vector3(x, -z, -y);
+
+function label(text, cls = '', color) {
+  const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = text;
+  if (color) d.style.color = color; return new CSS2DObject(d);
+}
+const groups = {};
+function layer(key) { const g = new THREE.Group(); world.add(g); groups[key] = g; return g; }
+
+// ------------------------------------------------------------------ surfaces
+function paletteTexture(fn) {
+  const n = 256, data = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { const c = fn(i / (n - 1)); data.set([c[0]*255, c[1]*255, c[2]*255, 255], i * 4); }
+  const t = new THREE.DataTexture(data, n, 1); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+const depthPal = paletteTexture(PAL.depth);
+const T = M.texture;
+const mapImg = new Image(); const mapTex = new THREE.Texture(mapImg);
+mapImg.onload = () => { mapTex.needsUpdate = true; }; mapImg.src = 'data:image/jpeg;base64,' + T.jpg;
+mapTex.minFilter = THREE.LinearMipmapLinearFilter; mapTex.anisotropy = 8;
+
+const VS = `attribute float depth; varying float vD; varying vec3 vN; varying vec2 vUv;
+  void main(){ vD = depth; vUv = uv; vN = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FS = `uniform sampler2D pal; uniform sampler2D tex; uniform float mode, dmin, dmax, opacity, contour; uniform vec3 base;
+  varying float vD; varying vec3 vN; varying vec2 vUv;
+  void main(){
+    vec3 c = mode < 0.5 ? texture2D(pal, vec2(clamp((vD - dmin) / (dmax - dmin), 0.0, 1.0), 0.5)).rgb
+           : (mode < 1.5 ? base : texture2D(tex, vUv).rgb);
+    vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+    float l = 0.50 + 0.55 * max(dot(n, normalize(vec3(0.35, 0.85, 0.45))), 0.0);
+    vec3 col = c * l;
+    if (contour > 0.0 && mode < 1.5) { float f = vD / contour; float g = abs(fract(f - 0.5) - 0.5) / fwidth(f);
+      col = mix(col, col * 0.28, (1.0 - min(g, 1.0)) * 0.85); }
+    gl_FragColor = vec4(col, opacity); }`;
+
+const surfaces = {};
+function makeSurface(key, g, o) {
+  const { nx, ny, x0, y0, dx, dy, z } = g, n = nx * ny;
+  const pos = new Float32Array(n * 3), dep = new Float32Array(n), uv = new Float32Array(n * 2);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i, x = x0 + i * dx, y = y0 + j * dy, d = z[k];
+    pos.set([x, -d, -y], k * 3); dep[k] = d;
+    uv.set([(x - T.west) / (T.east - T.west), (y - T.south) / (T.north - T.south)], k * 2);
+  }
+  const idx = [];
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('depth', new THREE.BufferAttribute(dep, 1));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const zs = z.filter(v => v != null);
+  const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, side: THREE.DoubleSide,
+    uniforms: { pal: { value: depthPal }, tex: { value: mapTex }, mode: { value: o.mode }, base: { value: new THREE.Color(o.base || '#ffffff') },
+      dmin: { value: o.dmin ?? Math.min(...zs) }, dmax: { value: o.dmax ?? Math.max(...zs) },
+      opacity: { value: o.opacity }, contour: { value: o.contour } } });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = o.order; mesh.userData = { kind: 'surface', name: o.name, grid: g, info: o.info };
+  setOpacity(mesh, o.opacity);
+  layer(key).add(mesh); surfaces[key] = mesh; return mesh;
+}
+function setOpacity(mesh, op) { mesh.material.uniforms.opacity.value = op; mesh.material.depthWrite = op > 0.97; }
+function gridDepth(g, x, y) {          // bilinear depth of a grid at local (x, y)
+  const fi = (x - g.x0) / g.dx, fj = (y - g.y0) / g.dy;
+  if (fi < 0 || fj < 0 || fi > g.nx - 1 || fj > g.ny - 1) return null;
+  const i = Math.min(g.nx - 2, Math.floor(fi)), j = Math.min(g.ny - 2, Math.floor(fj)), u = fi - i, v = fj - j;
+  const Z = (a, b) => g.z[(j + b) * g.nx + i + a];
+  return Z(0,0)*(1-u)*(1-v) + Z(1,0)*u*(1-v) + Z(0,1)*(1-u)*v + Z(1,1)*u*v;
+}
+makeSurface('hugin', M.surfaces.hugin, { name: 'Top Hugin Fm (reservoir)', mode: 0, dmin: 2790, dmax: 3030, contour: 10, opacity: 1.0, order: 1,
+  info: 'MODELLED: Top Heimdal + Heimdal→Hugin thickness interpolated between the 4 well picks' });
+makeSurface('chalk', M.surfaces.chalk, { name: 'Top chalk (Shetland Gp)', mode: 1, base: '#e9e4cf', contour: 10, opacity: 0.55, order: 2,
+  info: 'MODELLED: Top Heimdal + Heimdal→chalk thickness interpolated between the 4 well picks' });
+makeSurface('heimdal', M.surfaces.heimdal, { name: 'Top Heimdal Fm', mode: 0, dmin: 2260, dmax: 2520, contour: 10, opacity: 0.45, order: 3,
+  info: 'DIGITISED from the Statoil 1993 depth map, tied to the GR picks of F-14, F-15, F-15S' });
+
+// ------------------------------------------------------------------ sea, seabed, rig, ruler
+const H = M.surfaces.heimdal;
+const ext = { x0: H.x0, x1: H.x0 + (H.nx - 1) * H.dx, y0: H.y0, y1: H.y0 + (H.ny - 1) * H.dy };
+const gSea = layer('sea');
+function plane(z, color, op, order) {
+  const g = new THREE.PlaneGeometry(ext.x1 - ext.x0, ext.y1 - ext.y0); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.copy(V((ext.x0 + ext.x1) / 2, (ext.y0 + ext.y1) / 2, z)); m.renderOrder = order; return m;
+}
+gSea.add(plane(0, '#2f80c0', 0.07, 10), plane(WD, '#8a7f5a', 0.12, 9));
+const gRig = layer('rig');
+{ const steel = new THREE.MeshStandardMaterial({ color: '#d9dee5', metalness: 0.4, roughness: 0.5 });
+  const red = new THREE.MeshStandardMaterial({ color: '#c8553d', metalness: 0.2, roughness: 0.6 });
+  const s = 2.2;   // drawn 2.2x real size so it stays visible
+  [[-30, -25], [30, -25], [0, 30]].forEach(([x, y]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(3 * s, 3 * s, WD + 140), steel);
+    leg.position.copy(V(x * s, y * s, (WD - 140) / 2)); gRig.add(leg); });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(80 * s, 12, 70 * s), red); hull.position.copy(V(0, 0, -30)); gRig.add(hull);
+  const der = new THREE.Mesh(new THREE.CylinderGeometry(4 * s, 9 * s, 60, 4), steel); der.position.copy(V(0, 0, -66)); gRig.add(der);
+  const l = label('Rig · F template'); l.position.copy(V(0, 0, -170)); gRig.add(l); }
+const gRuler = layer('ruler');
+{ const x = 3300, y = 2700, mat = new THREE.LineBasicMaterial({ color: '#cfd8e3', transparent: true, opacity: 0.6 });
+  gRuler.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(x, y, 0), V(x, y, 3500)]), mat));
+  for (let d = 0; d <= 3500; d += 500) {
+    gRuler.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(x, y, d), V(x + 250, y, d)]), mat));
+    const l = label(d === 0 ? 'sea level' : `${d} m`, 'tick'); l.position.copy(V(x + 330, y, d)); l.center.set(0, 0.5); gRuler.add(l); } }
+
+// ------------------------------------------------------------------ wells
+const gWells = layer('wells'), gWellLbl = layer('wellLabels');
+const wellMeshes = [];
+const wellPts = M.wells.map(w => w.x.map((x, i) => V(x, w.y[i], w.z[i])));
+let radius = 20, colorBy = 'unit';
+function buildWells() {
+  wellMeshes.forEach(m => { gWells.remove(m); m.geometry.dispose(); }); wellMeshes.length = 0;
+  M.wells.forEach((w, k) => {
+    const curve = new THREE.CatmullRomCurve3(wellPts[k], false, 'centripetal');
+    const seg = wellPts[k].length - 1, rad = 8;
+    const geo = new THREE.TubeGeometry(curve, seg, radius, rad, false);
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 }));
+    mesh.userData = { kind: 'well', k, seg, rad };
+    gWells.add(mesh); wellMeshes.push(mesh);
+  });
+  colorWells(); applyReplayRange();
+}
+function colorWells() {
+  const c = new THREE.Color();
+  wellMeshes.forEach(mesh => {
+    const { k, seg, rad } = mesh.userData, w = M.wells[k], arr = mesh.geometry.attributes.color;
+    for (let j = 0; j <= seg; j++) {
+      c.set(sampleColor(colorBy, w, k, Math.min(j, w.md.length - 1)));
+      for (let r = 0; r <= rad; r++) arr.setXYZ(j * (rad + 1) + r, c.r, c.g, c.b);
+    }
+    arr.needsUpdate = true;
+  });
+  drawLegend();
+}
+M.wells.forEach((w, k) => {
+  const n = w.x.length - 1, l = label(w.name, '', WELL_COL[k % WELL_COL.length]);
+  l.position.copy(V(w.x[n], w.y[n], w.z[n] + 60)); gWellLbl.add(l);
+});
+
+// ------------------------------------------------------------------ picks, landmarks, production
+const gPicks = layer('picks'), pickMeshes = [];
+M.picks.forEach(p => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(55, 55, 8, 28), new THREE.MeshStandardMaterial({ color: TOPS[p.top], emissive: TOPS[p.top], emissiveIntensity: 0.25 }));
+  m.position.copy(V(p.x, p.y, p.tvdss)); m.userData = { kind: 'pick', p }; gPicks.add(m); pickMeshes.push(m);
+});
+const gMarks = layer('landmarks'), markMeshes = [];
+M.landmarks.forEach(L => {
+  const d = gridDepth(M.surfaces.heimdal, L.x, L.y) ?? 2400;
+  const col = L.kind === 'facility' ? '#ffd166' : '#ffffff';
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(L.x, L.y, 0), V(L.x, L.y, d)]),
+    new THREE.LineDashedMaterial({ color: col, dashSize: 60, gapSize: 50, transparent: true, opacity: 0.55 }));
+  line.computeLineDistances(); gMarks.add(line);
+  const m = new THREE.Mesh(L.kind === 'facility' ? new THREE.BoxGeometry(160, 30, 160) : new THREE.CylinderGeometry(60, 60, 20, 24),
+    new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3 }));
+  m.position.copy(V(L.x, L.y, 0)); m.userData = { kind: 'landmark', L, d }; gMarks.add(m); markMeshes.push(m);
+  const l = label(L.name, 'small', col); l.position.copy(V(L.x, L.y, L.name.includes('19 SR') ? -330 : -120)); gMarks.add(l);
+});
+const gProd = layer('production'), prodMeshes = [];
+M.production.forEach(q => {
+  const w = M.wells.find(w => w.name === q.well); const hp = M.picks.find(p => p.well === q.well && p.top === 'Top Hugin');
+  if (!w || !hp) return;
+  const r = 70 + 0.12 * Math.sqrt(q.oil_sm3 + 0.3 * q.wi_sm3);
+  const col = q.oil_sm3 > 1e5 ? '#38d26b' : '#4ea8de';
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.38, depthWrite: false, emissive: col, emissiveIntensity: 0.25 }));
+  const n = w.x.length - 1; const x = (hp.x + w.x[n]) / 2, y = (hp.y + w.y[n]) / 2, z = (hp.tvdss + w.z[n]) / 2;
+  m.position.copy(V(x, y, z)); m.userData = { kind: 'prod', q }; gProd.add(m); prodMeshes.push(m);
+  const l = label(`${q.well}: ${(q.oil_sm3 / 1e6).toFixed(2)} MSm³ oil` + (q.wi_sm3 > 1e5 ? ` · ${(q.wi_sm3 / 1e6).toFixed(1)} MSm³ water inj.` : ''), 'prod');
+  l.position.copy(V(x, y, z - r - 60)); gProd.add(l);
+});
+
+// ------------------------------------------------------------------ UI: layers, colour, scale
+const LAYERS = [
+  ['wells', 'Wells (real paths)', true], ['wellLabels', 'Well names', true], ['picks', 'Formation tops (GR picks)', true],
+  ['hugin', 'Top Hugin – reservoir (modelled)', true, 1.0], ['chalk', 'Top chalk (modelled)', false, 0.55],
+  ['heimdal', 'Top Heimdal (digitised map)', true, 0.45], ['drape', '↳ drape original Statoil map', false],
+  ['production', 'Production (cumulative)', true], ['landmarks', 'Map wells & Sleipner', true],
+  ['sea', 'Sea surface & seabed', true], ['rig', 'Rig', true], ['ruler', 'Depth ruler', true],
+];
+const layersDiv = $('layers');
+LAYERS.forEach(([key, name, on, op]) => {
+  const row = document.createElement('div'); row.className = 'row';
+  row.innerHTML = `<input type="checkbox" id="L_${key}" ${on ? 'checked' : ''}><label for="L_${key}">${name}</label>` +
+    (op !== undefined ? `<input type="range" min="0.1" max="1" step="0.05" value="${op}" id="O_${key}" title="opacity">` : '');
+  layersDiv.appendChild(row);
+  const cb = row.querySelector('input[type=checkbox]');
+  const apply = () => {
+    if (key === 'drape') { const u = surfaces.heimdal.material.uniforms; u.mode.value = cb.checked ? 2 : 0; return; }
+    groups[key].visible = cb.checked; };
+  cb.addEventListener('change', apply); apply();
+  const sl = row.querySelector('input[type=range]');
+  if (sl) sl.addEventListener('input', () => setOpacity(surfaces[key], +sl.value));
+});
+const sel = $('colorBy');
+Object.entries(MODES).forEach(([k, m]) => sel.add(new Option(m.label, k, k === colorBy, k === colorBy)));
+sel.addEventListener('change', () => { colorBy = sel.value; colorWells(); });
+let vex = 2;
+$('vex').addEventListener('input', e => {
+  const nv = +e.target.value, f = nv / vex; vex = nv; $('vexv').textContent = nv + '×';
+  world.scale.y = vex; controls.target.y *= f; camera.position.y *= f;
+});
+world.scale.y = vex;
+$('rad').addEventListener('input', e => { radius = +e.target.value; $('radv').textContent = radius + ' m'; buildWells(); });
+$('collapse').addEventListener('click', () => $('panel').classList.toggle('collapsed'));
+
+function drawLegend() {
+  const m = MODES[colorBy]; let h = `<div class="t">${m.label}</div>`;
+  if (m.cat) h += m.cat().map(([n, c]) => `<div><span class="sw" style="background:${c}"></span>${n}</div>`).join('');
+  else { const stops = Array.from({ length: 9 }, (_, i) => rgb2hex(PAL[m.pal](i / 8))).join(',');
+    h += `<div class="bar" style="background:linear-gradient(90deg,${stops})"></div><div class="mm"><span>${m.min}</span><span>${m.max}</span></div>
+          <div style="margin-top:4px"><span class="sw" style="background:${NAN}"></span>no data</div>`; }
+  h += `<div class="t" style="margin-top:8px">Surfaces: depth TVDSS</div>
+        <div class="bar" style="background:linear-gradient(90deg,${Array.from({ length: 9 }, (_, i) => rgb2hex(PAL.depth(i / 8))).join(',')})"></div>
+        <div class="mm"><span>shallow</span><span>deep</span></div>
+        <div class="sub">Hugin 2790–3030 m · Heimdal 2260–2520 m · contours 10 m</div>`;
+  $('legend').innerHTML = h;
+}
+
+// ------------------------------------------------------------------ camera views
+const VIEWS = {   // [camera (x, y, z local), target]
+  field:     [[5200, -7600, -2200], [0, -300, 1700]],
+  reservoir: [[2600, -4300, 1500], [-100, -300, 2900]],
+  regional:  [[9000, -21000, -7000], [1500, -7000, 2400]],
+  top:       [[0, -560, -16000], [0, -400, 2400]],
+  section:   [[0, -9500, 1700], [0, 0, 1700]],
+};
+let tween = null;
+function toWorld(p) { const v = V(...p); v.y *= vex; return v; }
+function goView(name, instant) {
+  const [c, t] = VIEWS[name];
+  const to = { pos: toWorld(c), tgt: toWorld(t) };
+  if (instant) { camera.position.copy(to.pos); controls.target.copy(to.tgt); return; }
+  tween = { from: { pos: camera.position.clone(), tgt: controls.target.clone() }, to, t: 0 };
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
+}
+document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => goView(b.dataset.v)));
+
+// ------------------------------------------------------------------ drilling replay
+const rpWell = $('rpWell'), rpMD = $('rpMD');
+rpWell.add(new Option('— choose a well —', ''));
+M.wells.forEach((w, k) => rpWell.add(new Option(`${w.name}  (TD ${Math.round(w.md[w.md.length - 1])} m MD)`, k)));
+let rp = null, playing = false, md = 0;
+const bit = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: '#ff3df5', emissive: '#ff3df5', emissiveIntensity: 0.8 }));
+const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#ff3df5', transparent: true, opacity: 0.18, depthWrite: false }));
+bit.visible = halo.visible = false; world.add(bit, halo);
+let ghost = null;
+rpWell.addEventListener('change', () => {
+  rp = rpWell.value === '' ? null : +rpWell.value; playing = false; $('rpPlay').textContent = '▶ Play';
+  if (ghost) { world.remove(ghost); ghost = null; }
+  if (rp !== null) {
+    const w = M.wells[rp]; rpMD.max = w.md[w.md.length - 1]; md = 0; rpMD.value = 0;
+    ghost = new THREE.Line(new THREE.BufferGeometry().setFromPoints(wellPts[rp]), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 }));
+    world.add(ghost);
+  }
+  $('hud').style.display = rp === null ? 'none' : 'block';
+  bit.visible = halo.visible = rp !== null; applyReplayRange(); updateReplay();
+});
+$('rpPlay').addEventListener('click', () => {
+  if (rp === null) { rpWell.value = 4; rpWell.dispatchEvent(new Event('change')); }
+  const w = M.wells[rp]; if (md >= w.md[w.md.length - 1]) md = 0;
+  playing = !playing; $('rpPlay').textContent = playing ? '❚❚ Pause' : '▶ Play';
+});
+rpMD.addEventListener('input', () => { md = +rpMD.value; updateReplay(); });
+function applyReplayRange() {
+  wellMeshes.forEach(m => {
+    const { k, seg, rad } = m.userData;
+    const j = (rp === k) ? Math.max(1, Math.round(md / STEP)) : seg;
+    m.geometry.setDrawRange(0, Math.min(seg, j) * rad * 6);
+  });
+}
+const fmt = (v, d = 0, u = '') => (v == null || !isFinite(v)) ? '–' : v.toFixed(d) + u;
+function updateReplay() {
+  if (rp === null) return;
+  const w = M.wells[rp], i = Math.min(w.md.length - 1, Math.round(md / STEP)), p = w.props;
+  applyReplayRange();
+  const pos = V(w.x[i], w.y[i], w.z[i]); bit.position.copy(pos); halo.position.copy(pos);
+  const s = Math.max(45, radius * 3); bit.scale.set(s, s / vex, s); halo.scale.set(s * 2.6, s * 2.6 / vex, s * 2.6);
+  const st = STATUS[w.status[i]] || STATUS[0];
+  bit.material.color.set(st[0] === 'No data' ? '#ff3df5' : st[1]); bit.material.emissive.set(bit.material.color);
+  $('hWell').textContent = 'Well 15/9-' + w.name; $('hUnit').textContent = UNITS[w.unit[i]][0].split(' (')[0];
+  $('hMD').textContent = `${fmt(w.md[i])} m MD`;
+  $('hTVD').textContent = `${fmt(w.z[i])} m TVDSS · ${fmt(w.tvd[i])} m TVD RKB · inc ${fmt(p.INC[i])}°`;
+  const hs = $('hStatus'); hs.textContent = st[0].toUpperCase() + (w.risk[i] ? ' · ' + w.risk[i] : ''); hs.style.background = st[1];
+  const sc = v => ((v - 0.9) / 1.2 * 100) + '%';
+  const lo = p.MW_LOW[i], hi = p.MW_HIGH[i], mud = p.MUD_USED[i];
+  $('mwWin').style.display = lo == null ? 'none' : 'block';
+  if (lo != null) { $('mwWin').style.left = sc(lo); $('mwWin').style.width = `calc(${sc(hi)} - ${sc(lo)})`; }
+  $('mwMud').style.display = mud == null ? 'none' : 'block'; if (mud != null) $('mwMud').style.left = sc(mud);
+  const rows = [['Mud used (ECD)', fmt(mud, 2, ' g/cm³')], ['Window', lo == null ? '–' : `${fmt(lo, 2)} – ${fmt(hi, 2)}`],
+    ['ROP', fmt(p.ROP[i], 1, ' m/h')], ['WOB · RPM', `${fmt(p.WOB[i], 1)} t · ${fmt(p.RPM[i])} rpm`],
+    ['UCS · MSE', `${fmt(p.UCS[i])} · ${fmt(p.MSE[i])} MPa`], ['GR · RES', `${fmt(p.GR[i])} API · ${fmt(p.RES[i], 1)} Ω·m`],
+    ['Density', fmt(p.RHOB[i], 2, ' g/cm³')]];
+  $('hTab').innerHTML = rows.map(r => `<tr><td class="sub">${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  rpMD.value = md; drawLogs(w, i);
+}
+function drawLogs(w, i) {
+  const cv = $('logs'), g = cv.getContext('2d'), W = cv.width, Hh = cv.height, win = 400 / STEP;
+  g.clearRect(0, 0, W, Hh);
+  const i0 = Math.max(0, i - win), yOf = j => (j - (i - win)) / win * Hh;
+  g.fillStyle = 'rgba(255,255,255,.06)'; for (let x = 1; x < 4; x++) g.fillRect(x * W / 4, 0, 1, Hh);
+  for (let j = i0; j <= i; j++) { const u = w.unit[j]; g.fillStyle = UNITS[u][1] + '22'; g.fillRect(0, yOf(j), W, Hh / win + 1); }
+  const curve = (val, col) => { g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); let pen = false;
+    for (let j = i0; j <= i; j++) { const t = val(j); if (t == null || !isFinite(t)) { pen = false; continue; }
+      const x = clamp01(t) * W, y = yOf(j); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; } g.stroke(); };
+  const P = w.props;
+  curve(j => P.GR[j] == null ? null : P.GR[j] / 150, '#9ad16b');
+  curve(j => P.RES[j] == null || P.RES[j] <= 0 ? null : (Math.log10(P.RES[j]) + 0.7) / 3, '#ff7b6b');
+  curve(j => P.UCS[j] == null ? null : P.UCS[j] / 120, '#cbb7ff');
+  g.fillStyle = '#ff3df5'; g.fillRect(0, Hh - 3, W, 3);
+  g.fillStyle = '#9fb0c3'; g.font = '20px system-ui'; g.fillText(`${Math.round(w.md[i0])} m`, 6, 22); g.fillText(`bit ${Math.round(w.md[i])} m`, 6, Hh - 10);
+}
+
+// ------------------------------------------------------------------ hover
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let hoverEvt = null;
+labelR.domElement.addEventListener('pointermove', e => { hoverEvt = e; });
+labelR.domElement.addEventListener('pointerleave', () => { hoverEvt = null; $('tooltip').style.display = 'none'; });
+const utm = (x, y) => `UTM E ${Math.round(WH[0] + x)} · N ${Math.round(WH[1] + y)}`;
+function hover() {
+  const e = hoverEvt; hoverEvt = null; const tip = $('tooltip');
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const targets = [];
+  if (groups.wells.visible) targets.push(...wellMeshes);
+  if (groups.picks.visible) targets.push(...pickMeshes);
+  if (groups.production.visible) targets.push(...prodMeshes);
+  if (groups.landmarks.visible) targets.push(...markMeshes);
+  ['hugin', 'chalk', 'heimdal'].forEach(k => groups[k].visible && targets.push(surfaces[k]));
+  const hit = ray.intersectObjects(targets, false)[0];
+  if (!hit) { tip.style.display = 'none'; return; }
+  const u = hit.object.userData; let h = '';
+  if (u.kind === 'well') {
+    const w = M.wells[u.k], i = Math.min(w.md.length - 1, Math.round(hit.uv.x * u.seg)), p = w.props, st = STATUS[w.status[i]];
+    h = `<b>Well 15/9-${w.name}</b> · ${UNITS[w.unit[i]][0].split(' (')[0]}<br>MD ${fmt(w.md[i])} m · TVDSS ${fmt(w.z[i])} m · inc ${fmt(p.INC[i])}°<br>
+      GR ${fmt(p.GR[i])} API · RES ${fmt(p.RES[i], 1)} Ω·m · RHOB ${fmt(p.RHOB[i], 2)}<br>
+      UCS ${fmt(p.UCS[i])} MPa · ROP ${fmt(p.ROP[i], 1)} m/h<br>
+      Mud ${fmt(p.MUD_USED[i], 2)} in [${fmt(p.MW_LOW[i], 2)} – ${fmt(p.MW_HIGH[i], 2)}] g/cm³<br>
+      <span class="sw" style="background:${st[1]}"></span>${st[0]}${w.risk[i] ? ' · ' + w.risk[i] : ''}
+      <div class="sub">${utm(w.x[i], w.y[i])} · path: ${M.meta.source_names[w.source[i]]}</div>`;
+  } else if (u.kind === 'surface') {
+    const l = world.worldToLocal(hit.point.clone()), x = l.x, y = -l.z, d = gridDepth(u.grid, x, y);
+    h = `<b>${u.name}</b><br>${fmt(d)} m TVDSS<div class="sub">${u.info}<br>${utm(x, y)}</div>`;
+  } else if (u.kind === 'pick') {
+    const p = u.p; h = `<b>${p.top}</b> in ${p.well}<br>${p.md} m MD · ${fmt(p.tvdss)} m TVDSS${p.note ? `<div class="sub">${p.note}</div>` : ''}` +
+      (p.top === 'Top Hugin' ? `<div class="sub">Hugin fluid: ${M.wells.find(w => w.name === p.well).hugin_fluid}</div>` : '');
+  } else if (u.kind === 'prod') {
+    const q = u.q; h = `<b>${q.bore}</b> (${q.code.replace('NO ', '')})<br>Oil ${(q.oil_sm3 / 1e6).toFixed(3)} MSm³ · gas ${(q.gas_sm3 / 1e6).toFixed(0)} MSm³<br>
+      Water ${(q.water_sm3 / 1e6).toFixed(3)} MSm³ · water injected ${(q.wi_sm3 / 1e6).toFixed(2)} MSm³<br><span class="sub">oil ${q.start || '–'} → ${q.end || '–'} · sphere ∝ √volume</span>`;
+  } else if (u.kind === 'landmark') {
+    const L = u.L; h = `<b>${L.name}</b> (${L.kind})<br>Top Heimdal here ≈ ${fmt(u.d)} m TVDSS<div class="sub">position read on the Statoil map · ${utm(L.x, L.y)}</div>`;
+  }
+  tip.innerHTML = h; tip.style.display = 'block';
+  const tx = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), ty = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+}
+
+// ------------------------------------------------------------------ loop
+const needle = $('needle');
+function resize() { const w = app.clientWidth, h = app.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); labelR.setSize(w, h); }
+addEventListener('resize', resize);
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (tween) { tween.t = Math.min(1, tween.t + dt / 1.2); const e = tween.t < .5 ? 2 * tween.t ** 2 : 1 - (-2 * tween.t + 2) ** 2 / 2;
+    camera.position.lerpVectors(tween.from.pos, tween.to.pos, e); controls.target.lerpVectors(tween.from.tgt, tween.to.tgt, e); if (tween.t >= 1) tween = null; }
+  if (playing && rp !== null) {
+    const w = M.wells[rp], end = w.md[w.md.length - 1];
+    md = Math.min(end, md + (+$('rpSpeed').value) * dt); updateReplay();
+    if (md >= end) { playing = false; $('rpPlay').textContent = '▶ Play'; }
+    if ($('rpFollow').checked && !tween) { const p = bit.getWorldPosition(new THREE.Vector3()); const d = p.clone().sub(controls.target).multiplyScalar(0.06);
+      controls.target.add(d); camera.position.add(d); }
+  }
+  controls.update();
+  const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  needle.style.transform = `rotate(${az}rad)`;
+  if (hoverEvt) hover();
+  renderer.render(scene, camera); labelR.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+// URL options, e.g. #view=reservoir&color=RES&replay=F-14&md=3100&hide=heimdal,sea&show=chalk,drape&vex=3
+const Q = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+if (Q.vex) { $('vex').value = Q.vex; $('vex').dispatchEvent(new Event('input')); }
+if (Q.color && MODES[Q.color]) { sel.value = Q.color; colorBy = Q.color; }
+(Q.hide || '').split(',').filter(Boolean).forEach(k => { const c = $('L_' + k); if (c) { c.checked = false; c.dispatchEvent(new Event('change')); } });
+(Q.show || '').split(',').filter(Boolean).forEach(k => { const c = $('L_' + k); if (c) { c.checked = true; c.dispatchEvent(new Event('change')); } });
+buildWells();
+const view0 = VIEWS[Q.view] ? Q.view : 'field';
+goView(view0, true);
+document.querySelector(`#views button[data-v="${view0}"]`).classList.add('on');
+if (Q.replay) { const k = M.wells.findIndex(w => w.name === Q.replay);
+  if (k >= 0) { rpWell.value = k; rpWell.dispatchEvent(new Event('change')); md = +(Q.md || 0); updateReplay(); } }
+$('status').style.display = 'none';
+document.body.dataset.ready = '1';
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -5,5 +5,6 @@ ipykernel
 kaleido==1.5.2
 matplotlib
 scikit-learn
+pyarrow       # 3W parquet files (data_prep/build_datasets.py)
 pytest==9.2.0
 ruff==0.17.6

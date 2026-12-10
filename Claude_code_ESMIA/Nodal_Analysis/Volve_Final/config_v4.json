@@ -1,0 +1,85 @@
+{
+  "seed": 42,
+  "data": {
+    "file": "data/oilwell_production_data.xlsx",
+    "sheet": "Daily Production Data",
+    "min_valid_bhp": 50.0,
+    "full_day_hours": 23.0,
+    "rate_rel_step": 0.10,
+    "rate_abs_step": 20.0,
+    "injectors": ["F-4", "F-5"],
+    "voidage_lag_days": 0
+  },
+  "split": {
+    "main_share": 0.70,
+    "robustness_shares": [0.60, 0.80]
+  },
+  "flags": {
+    "n_frozen": 3,
+    "frozen_q_var": 0.05,
+    "unphysical_margin_bar": 10.0,
+    "p_init_days": 120,
+    "hampel_window": 15,
+    "hampel_k": 3.0,
+    "hampel_floor_bar": 5.0,
+    "drop_bar": 25.0,
+    "drop_rate_change": 0.20,
+    "drop_max_neighbour_gap_days": 3,
+    "drop_max_run_days": 2,
+    "drop_q_floor": 50.0
+  },
+  "reservoir": {
+    "min_shutin_days": 3,
+    "min_horner_days": 5,
+    "horner_skip_days": 1,
+    "horner_min_points": 3,
+    "max_horner_correction_bar": 30.0,
+    "tp_max_days": 365,
+    "ridge_alpha_p0": 1e-6,
+    "ridge_alpha_field_slope": 1e-3,
+    "ridge_alpha_well_slope": 0.1,
+    "ridge_alpha_voidage": 0.1,
+    "alpha_well_grid": [0.01, 0.1, 1.0],
+    "point_modes": ["model", "Horner", "last day"],
+    "model_iterations": 2
+  },
+  "flow": {
+    "tau_grid_days": [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0],
+    "tau_fixed_days": 0.5,
+    "t_pss_grid_days": [30, 90, 365, 0],
+    "alpha_well_grid": [0.001, 0.01, 0.1, 1.0],
+    "alpha_field": 1e-3,
+    "spline_alpha": 0.01
+  },
+  "residual": {
+    "max_depth": 3,
+    "min_samples_leaf": 50,
+    "learning_rate": 0.05,
+    "max_iter": 200,
+    "l2_regularization": 0.0,
+    "min_gain_bar": 0.3,
+    "grid": {
+      "max_depth": [2, 3],
+      "min_samples_leaf": [50, 200],
+      "max_iter": [100, 200],
+      "l2_regularization": [0.0, 1.0]
+    }
+  },
+  "validation": {
+    "failure_points": [0.4, 0.5, 0.6],
+    "anchor_days": 14,
+    "anchor_days_grid": [7, 14, 30],
+    "anchor_on_grid": ["all", "production"]
+  },
+  "selection": {
+    "parsimony_bar": 0.3
+  },
+  "band": {
+    "quantiles": [0.1, 0.9],
+    "horizon_edges_days": [0, 30, 90, 180],
+    "min_residuals_per_cell": 30
+  },
+  "report": {
+    "horizon_bins_days": [0, 30, 90, 180, 365]
+  }
+}

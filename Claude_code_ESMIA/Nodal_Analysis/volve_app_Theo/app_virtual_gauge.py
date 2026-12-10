@@ -7,6 +7,8 @@ Pages 1 and 2 ("Field Overview", "Well Diagnostics") are the original dashboard 
 package (volve/) and chart/text package (dashboard/) are imported from the original project folder.
 Pages 3 to 6 are the ESM 2026 group additions; their data preparation and models live in
 vg_model.py, this file only handles layout and text.
+Page 7 is the Volve 3D field model (Three.js); its code lives in
+Claude_code_ESMIA/Volve_3D/volve3d_views.py, shared with the page of Claude_code_ESMIA/app.py.
 
 Data: Volve production data, Equinor and the Volve licence partners, Equinor Open Data Licence.
 """
@@ -28,6 +30,11 @@ import vg_model as vg  # noqa: E402
 from dashboard import figures, style, text, well_figures  # noqa: E402
 from volve import data, events, field, pressure, states, wells  # noqa: E402
 
+# --- Volve 3D field view (page 7): shared module in Claude_code_ESMIA/Volve_3D ---
+VOLVE_3D_DIR = Path(__file__).resolve().parents[2] / "Volve_3D"
+sys.path.insert(0, str(VOLVE_3D_DIR))
+import volve3d_views  # noqa: E402
+
 # ---------------------------------------------------------------------------------------------
 # Constants of the new pages
 # ---------------------------------------------------------------------------------------------
@@ -35,7 +42,8 @@ PAGE_STORY = "3. From WOR forecasting to a virtual gauge"
 PAGE_DATA = "4. Data and gauge availability"
 PAGE_BENCH = "5. Virtual gauge: benchmark"
 PAGE_RECON = "6. Reconstruction and conclusion"
-SIDEBAR_NOTE = ("Pages 3–6: ESM 2026 group (IFP School) additions. They use the full history; "
+PAGE_3D = "7. Volve 3D field"
+SIDEBAR_NOTE = ("Pages 3–7: ESM 2026 group (IFP School) additions. They use the full history; "
                 "date range and resolution filters do not apply.")
 
 # Results of our first attempt (6-month WOR forecast, previous app production2.py).
@@ -215,7 +223,8 @@ def name(method: str) -> str:
 # ==========================================
 st.sidebar.title(text.APP_TITLE)
 page = st.sidebar.radio(text.PAGE_LABEL,
-                        [text.FIELD_PAGE, text.WELL_PAGE, PAGE_STORY, PAGE_DATA, PAGE_BENCH, PAGE_RECON])
+                        [text.FIELD_PAGE, text.WELL_PAGE, PAGE_STORY, PAGE_DATA, PAGE_BENCH, PAGE_RECON,
+                         PAGE_3D])
 
 st.sidebar.markdown("---")
 
@@ -994,3 +1003,10 @@ elif page == PAGE_RECON:
         "**Next steps.** Use the reconstructed BHP to follow F-12's drawdown and productivity index after 2010; add "
         "physics-informed features (hydrostatic head computed from water cut and well depth, friction from the "
         "rate) so that the model extrapolates better at high water cut; test the approach on other open fields.")
+
+# ==========================================
+# PAGE 7: VOLVE 3D FIELD  (code in Claude_code_ESMIA/Volve_3D/volve3d_views.py)
+# ==========================================
+elif page == PAGE_3D:
+    st.sidebar.markdown("---")
+    volve3d_views.render_html_view(st.sidebar)

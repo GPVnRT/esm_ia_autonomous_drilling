@@ -3,10 +3,13 @@ database_drilling/*
 *.las
 *.csv
 *.parquet
-# ...except the processed 1 m dataset read by the Streamlit app (needed on Streamlit Cloud)
+# ...except the processed 1 m dataset read by the first Streamlit app (Claude_code_ESMIA/app.py)
 !database_drilling/processed/
 database_drilling/processed/*
 !database_drilling/processed/volve_geomechanics_1m.csv
+!database_drilling/processed/volve_trajectories.csv
+# ...and every CSV of the final app (precomputed results, history, drilling data): the deployed app reads them
+!Claude_code_ESMIA/Nodal_Analysis/Volve_Final/**/*.csv
 
 # Python
 .venv/
@@ -18,9 +21,18 @@ __pycache__/
 
 # Personal / local
 E_Verkinderen_Course/
-IMAGE_Protagonists/
+main_illustration/team_photos/
+Certificat_scolarité/
 notes
 .claude/settings.local.json
+.vscode/
+
+# Third-party repo cloned for reference (read-only, has its own .git)
+Claude_code_ESMIA/Nodal_Analysis/reference_ser-arthur_volve-field-data-analysis/
+
+# Office lock files, zipped copies
+~$*
+*.zip
 
 # OS
 .DS_Store

@@ -1,0 +1,139 @@
+{
+  "created": "2026-12-10 10:49",
+  "config_hash": "c8d5b582",
+  "run_seconds": 185.1,
+  "settings": {
+    "point mode": "model",
+    "t_pss (days, 0 = no cap)": 0.0,
+    "flow form": "splines",
+    "rate term": "liquid",
+    "wellhead term": false,
+    "alpha A": 1.0,
+    "alpha B": 0.01,
+    "tau per well": {
+      "F-1 C": 10.0,
+      "F-11": 0.02,
+      "F-12": 10.0,
+      "F-14": 10.0,
+      "F-15 D": 0.1
+    },
+    "tau never-equipped": 10.0,
+    "residual GB kept": true,
+    "residual GB params": {
+      "max_depth": 3,
+      "min_samples_leaf": 200,
+      "max_iter": 200,
+      "l2_regularization": 1.0
+    },
+    "anchor days": 14,
+    "anchor on": "all",
+    "parsimony bar": 0.3,
+    "voidage coefficient b": 13.466853391656251,
+    "field slope a": -2.370276556243089,
+    "sign corrections": [
+      "field q_liq -0.911 -> 0",
+      "q_liq F-1 C -11.506 -> field 0.000",
+      "q_liq F-12 -0.276 -> field 0.000",
+      "q_liq F-14 -1.685 -> field 0.000",
+      "q_liq F-15 D -58.843 -> field 0.000"
+    ]
+  },
+  "thresholds": {
+    "p999_train": 313.1913927499996,
+    "p_init_estimate": 317.55131,
+    "unphysical_above": 327.55131
+  },
+  "n_v1": 1606,
+  "n_clean": 1603,
+  "flagged_main_days": [
+    "F-14 2014-06-27 (147 bar)",
+    "F-14 2014-08-28 (164 bar)",
+    "F-14 2014-08-29 (178 bar)"
+  ],
+  "validation_mae": 24.891104893101176,
+  "prediction_checksum": "14290a33a85e3af7",
+  "leakage": {
+    "passed": true,
+    "rows": 9334,
+    "features": [
+      "shut_frac",
+      "q_liq",
+      "q_eff_liq",
+      "day_type",
+      "days_since_restart",
+      "shutin_elapsed",
+      "shutin_duration_before",
+      "tp",
+      "cycle_id",
+      "is_restart",
+      "AVG_WHP_P",
+      "AVG_WHT_P",
+      "AVG_CHOKE_SIZE_P",
+      "water_cut",
+      "GOR",
+      "cum_well",
+      "net_voidage",
+      "lgor",
+      "whp_flow",
+      "q_eff_k",
+      "superposition term S"
+    ],
+    "forbidden": [
+      "AVG_DOWNHOLE_PRESSURE",
+      "AVG_DP_TUBING",
+      "AVG_DOWNHOLE_TEMPERATURE"
+    ]
+  },
+  "whp_medians": {
+    "median WHP shut-in days (bar)": 20.84431,
+    "median WHP full days (bar)": 37.726594375000005
+  },
+  "robustness_settings": {
+    "70%": {
+      "flow form": "splines",
+      "point mode": "model",
+      "residual": true,
+      "tau": {
+        "F-1 C": 10.0,
+        "F-11": 0.02,
+        "F-12": 10.0,
+        "F-14": 10.0,
+        "F-15 D": 0.1
+      },
+      "anchor": "14 d all"
+    },
+    "60%": {
+      "flow form": "splines",
+      "point mode": "model",
+      "residual": true,
+      "tau": {
+        "F-1 C": 10.0,
+        "F-11": 0.05,
+        "F-12": 10.0,
+        "F-14": 10.0,
+        "F-15 D": 10.0
+      },
+      "anchor": "7 d all"
+    },
+    "80%": {
+      "flow form": "splines",
+      "point mode": "model",
+      "residual": true,
+      "tau": {
+        "F-1 C": 5.0,
+        "F-11": 0.02,
+        "F-12": 5.0,
+        "F-14": 5.0,
+        "F-15 D": 0.5
+      },
+      "anchor": "14 d all"
+    }
+  },
+  "boundary": {
+    "F-1 C": "2015-07-24",
+    "F-11": "2015-10-23",
+    "F-12": "2009-12-28",
+    "F-14": "2014-06-06",
+    "F-15 D": "2015-10-01"
+  }
+}

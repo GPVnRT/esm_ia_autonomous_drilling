@@ -1,0 +1,27 @@
+# Course environment ESM_env (Python 3.13, Streamlit and the ML packages).
+# Same packages as E_Verkinderen_Course/python_V2/input_3_environment/environment.yml.
+# Kept in a subfolder on purpose: next to app.py, Streamlit Community Cloud would
+# use it instead of requirements.txt.
+#
+# From this folder, in the Anaconda Prompt:
+#   conda env create -f environment.yml
+#   conda activate ESM_env
+#   streamlit hello          (a demo page opens in the browser; Ctrl+C to stop)
+# If this file changes:
+#   conda env update -f environment.yml --prune
+
+name: ESM_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.9
+  - streamlit=1.57.0
+  - starlette<1  # streamlit 1.57 with starlette 1.x prints an ASGI error at each page load
+  - numpy=2.4.3
+  - pandas=3.0.2
+  - matplotlib=3.10.9
+  - seaborn=0.13.2
+  - scikit-learn=1.8.0
+  - plotly>=5.24
+  - openpyxl
+  - ipykernel

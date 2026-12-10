@@ -1,0 +1,9 @@
+# Versions used for the final run (conda environment ESM_env). Nothing else is needed.
+streamlit==1.57.0
+pandas==3.0.2
+numpy==2.4.3
+plotly==7.2.0
+openpyxl==3.1.5
+scikit-learn==1.8.0   # only for run_v4.py and tests/ (the app reads precomputed results)
+matplotlib==3.10.9    # page 13 (safe drilling) and docs/make_report_figures.py
+# pywin32             # optional, Windows + Microsoft Word only, for docs/build_report.py
